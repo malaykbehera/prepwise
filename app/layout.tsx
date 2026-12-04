@@ -1,6 +1,8 @@
 import { Toaster } from "sonner";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Mona_Sans } from "next/font/google";
+
+import ScrollReveal from "@/components/ScrollReveal";
 
 import "./globals.css";
 
@@ -10,8 +12,16 @@ const monaSans = Mona_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "PrepWise",
+  title: {
+    default: "PrepWise",
+    template: "%s · PrepWise",
+  },
   description: "An AI-powered platform for preparing for mock interviews",
+  applicationName: "PrepWise",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0A0A0A",
 };
 
 export default function RootLayout({
@@ -24,7 +34,8 @@ export default function RootLayout({
       <body className={`${monaSans.className} antialiased pattern`}>
         {children}
 
-        <Toaster />
+        <ScrollReveal />
+        <Toaster theme="dark" />
       </body>
     </html>
   );

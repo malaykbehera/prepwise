@@ -3,6 +3,9 @@
 import { auth, db } from "@/firebase/admin";
 import { cookies } from "next/headers";
 
+import { authErrorMessage } from "@/lib/errors";
+import { readSessionUser } from "@/lib/session.server";
+
 // Session duration (1 week)
 const SESSION_DURATION = 60 * 60 * 24 * 7;
 
@@ -34,57 +37,52 @@ export async function signUp(params: SignUpParams) {
     if (userRecord.exists)
       return {
         success: false,
-        message: "User already exists. Please sign in.",
+        message: "An account with this email already exists. Try signing in instead.",
       };
 
-    // save user to db
     await db.collection("users").doc(uid).set({
-      name,
+      name: name.trim(),
       email,
-      // profileURL,
-      // resumeURL,
+      createdAt: new Date().toISOString(),
     });
 
     return {
       success: true,
-      message: "Account created successfully. Please sign in.",
+      message: "Your account is ready. Please sign in to continue.",
     };
-  } catch (error: any) {
+  } catch (error) {
     console.error("Error creating user:", error);
-
-    // Handle Firebase specific errors
-    if (error.code === "auth/email-already-exists") {
-      return {
-        success: false,
-        message: "This email is already in use",
-      };
-    }
-
     return {
       success: false,
-      message: "Failed to create account. Please try again.",
+      message: authErrorMessage(error),
     };
   }
 }
 
 export async function signIn(params: SignInParams) {
-  const { email, idToken } = params;
+  const { idToken } = params;
 
   try {
-    const userRecord = await auth.getUserByEmail(email);
-    if (!userRecord)
-      return {
-        success: false,
-        message: "User does not exist. Create an account.",
-      };
+    const decoded = await auth.verifyIdToken(idToken);
+
+    // Accounts whose profile record went missing would otherwise bounce back to sign-in forever.
+    const userRef = db.collection("users").doc(decoded.uid);
+    if (!(await userRef.get()).exists) {
+      const email = decoded.email ?? params.email;
+      await userRef.set({
+        name: decoded.name || email.split("@")[0],
+        email,
+        createdAt: new Date().toISOString(),
+      });
+    }
 
     await setSessionCookie(idToken);
-  } catch (error: any) {
-    console.log("");
-
+    return { success: true, message: "Signed in." };
+  } catch (error) {
+    console.error("Error signing in:", error);
     return {
       success: false,
-      message: "Failed to log into account. Please try again.",
+      message: "We couldn't start your session. Please try signing in again.",
     };
   }
 }
@@ -97,36 +95,14 @@ export async function signOut() {
 }
 
 // Get current user from session cookie
+// Cached per request: repeated calls in one render share a single session check.
 export async function getCurrentUser(): Promise<User | null> {
-  const cookieStore = await cookies();
-
-  const sessionCookie = cookieStore.get("session")?.value;
-  if (!sessionCookie) return null;
-
-  try {
-    const decodedClaims = await auth.verifySessionCookie(sessionCookie, true);
-
-    // get user info from db
-    const userRecord = await db
-      .collection("users")
-      .doc(decodedClaims.uid)
-      .get();
-    if (!userRecord.exists) return null;
-
-    return {
-      ...userRecord.data(),
-      id: userRecord.id,
-    } as User;
-  } catch (error) {
-    console.log(error);
-
-    // Invalid or expired session
-    return null;
-  }
+  return readSessionUser();
 }
 
 // Check if user is authenticated
 export async function isAuthenticated() {
   const user = await getCurrentUser();
+
   return !!user;
 }

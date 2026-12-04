@@ -6,32 +6,29 @@ import { Button } from "./ui/button";
 import DisplayTechIcons from "./DisplayTechIcons";
 
 import { cn, getRandomInterviewCover } from "@/lib/utils";
-import { getFeedbackByInterviewId } from "@/lib/actions/general.action";
+import type { FeedbackPreview } from "@/lib/interview.server";
 
-const InterviewCard = async ({
+interface Props extends InterviewCardProps {
+  // Fetched once for the whole list by the page, instead of one query per card.
+  feedback?: FeedbackPreview | null;
+}
+
+const InterviewCard = ({
   interviewId,
-  userId,
   role,
   type,
   techstack,
   createdAt,
-}: InterviewCardProps) => {
-  const feedback =
-    userId && interviewId
-      ? await getFeedbackByInterviewId({
-          interviewId,
-          userId,
-        })
-      : null;
-
+  feedback,
+}: Props) => {
   const normalizedType = /mix/gi.test(type) ? "Mixed" : type;
 
   const badgeColor =
     {
-      Behavioral: "bg-light-400",
-      Mixed: "bg-light-600",
-      Technical: "bg-light-800",
-    }[normalizedType] || "bg-light-600";
+      Behavioral: "bg-neon-100",
+      Mixed: "bg-gradient-to-r from-cerulean-100 to-neon-100",
+      Technical: "bg-cerulean-100",
+    }[normalizedType] || "bg-gradient-to-r from-cerulean-100 to-neon-100";
 
   const formattedDate = dayjs(
     feedback?.createdAt || createdAt || Date.now()

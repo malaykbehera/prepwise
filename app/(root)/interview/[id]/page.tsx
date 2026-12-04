@@ -5,24 +5,27 @@ import Agent from "@/components/Agent";
 import { getRandomInterviewCover } from "@/lib/utils";
 
 import {
+  canViewInterview,
   getFeedbackByInterviewId,
   getInterviewById,
-} from "@/lib/actions/general.action";
+} from "@/lib/interview.server";
 import { getCurrentUser } from "@/lib/actions/auth.action";
 import DisplayTechIcons from "@/components/DisplayTechIcons";
+import { describeCandidate } from "@/lib/profile";
 
 const InterviewDetails = async ({ params }: RouteParams) => {
   const { id } = await params;
 
+  // The user is already cached from the layout, so all three reads effectively run in parallel.
+  const interviewPromise = getInterviewById(id);
   const user = await getCurrentUser();
+  if (!user) redirect("/sign-in");
 
-  const interview = await getInterviewById(id);
-  if (!interview) redirect("/");
-
-  const feedback = await getFeedbackByInterviewId({
-    interviewId: id,
-    userId: user?.id!,
-  });
+  const [interview, feedback] = await Promise.all([
+    interviewPromise,
+    getFeedbackByInterviewId(id, user.id),
+  ]);
+  if (!interview || !canViewInterview(interview, user.id)) redirect("/");
 
   return (
     <>
@@ -42,18 +45,34 @@ const InterviewDetails = async ({ params }: RouteParams) => {
           <DisplayTechIcons techStack={interview.techstack} />
         </div>
 
-        <p className="bg-dark-200 px-4 py-2 rounded-lg h-fit">
+        <p className="bg-dark-200 border border-cerulean-100/40 text-cerulean-300 px-4 py-2 rounded-lg h-fit capitalize">
           {interview.type}
         </p>
       </div>
 
+      {interview.stages && interview.stages.length > 0 && (
+        <ol className="stage-track" aria-label="Interview stages">
+          {interview.stages.map((stage, i) => (
+            <li key={stage.title} className="stage-pill">
+              <span className="stage-index">{i + 1}</span>
+              {stage.title}
+              <span className="text-light-400">· {stage.questions.length}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+
       <Agent
-        userName={user?.name!}
-        userId={user?.id}
+        userName={user.name}
+        userId={user.id}
         interviewId={id}
         type="interview"
         questions={interview.questions}
         feedbackId={feedback?.id}
+        category={interview.category}
+        mode={interview.mode}
+        stages={interview.stages}
+        candidateProfile={describeCandidate(user)}
       />
     </>
   );

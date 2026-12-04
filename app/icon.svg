@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="5 6 54 54">
+  <!-- PrepWise favicon: the simplified small-size mark from the logo design (two bars + spark). -->
+  <defs>
+    <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="10" y1="58" x2="54" y2="8">
+      <stop offset="0" stop-color="#007BA7"/>
+      <stop offset="0.55" stop-color="#4DB8E0"/>
+      <stop offset="1" stop-color="#FF2D95"/>
+    </linearGradient>
+    <mask id="m" maskUnits="userSpaceOnUse" x="-10" y="-10" width="84" height="84">
+      <path d="M10 26A18 18 0 0 1 28 8H36A18 18 0 0 1 54 26A18 18 0 0 1 36 44H24V52A6 6 0 0 1 18 58H10Z" fill="#fff"/>
+      <rect x="17.5" y="19" width="5.5" height="14" rx="2.75" fill="#000"/>
+      <rect x="25.5" y="15" width="5.5" height="22" rx="2.75" fill="#000"/>
+      <path d="M41.5 17.5Q42.7 24.8 50 26Q42.7 27.2 41.5 34.5Q40.3 27.2 33 26Q40.3 24.8 41.5 17.5Z" fill="#000"/>
+    </mask>
+  </defs>
+  <rect x="-10" y="-10" width="84" height="84" fill="url(#g)" mask="url(#m)"/>
+</svg>

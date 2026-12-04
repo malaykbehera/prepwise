@@ -1,20 +1,24 @@
-import Agent from "@/components/Agent";
+import InterviewSetup from "@/components/InterviewSetup";
 import { getCurrentUser } from "@/lib/actions/auth.action";
+import { getResumesByUserId } from "@/lib/resume.server";
 
-const Page = async () => {
+const Page = async ({ searchParams }: RouteParams) => {
   const user = await getCurrentUser();
+  const { mode } = await searchParams;
+  const resumes = user ? await getResumesByUserId(user.id) : [];
 
   return (
-    <>
-      <h3>Interview generation</h3>
-
-      <Agent
-        userName={user?.name!}
-        userId={user?.id}
-        profileImage={user?.profileURL}
-        type="generate"
-      />
-    </>
+    <InterviewSetup
+      userName={user?.name ?? ""}
+      userId={user?.id}
+      resumes={resumes}
+      initialSelection={mode}
+      profile={{
+        targetRole: user?.targetRole,
+        experienceLevel: user?.experienceLevel,
+        defaultResumeId: user?.defaultResumeId,
+      }}
+    />
   );
 };
 

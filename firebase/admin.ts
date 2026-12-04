@@ -1,6 +1,7 @@
 import { initializeApp, getApps, cert } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
+import { getStorage } from "firebase-admin/storage";
 
 // Initialize Firebase Admin SDK
 function initFirebaseAdmin() {
@@ -15,12 +16,17 @@ function initFirebaseAdmin() {
         privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n"),
       }),
     });
+
+    // REST avoids loading the gRPC stack, which makes cold starts much faster.
+    // Settings can only be applied once, so only on first initialization.
+    getFirestore().settings({ preferRest: true, ignoreUndefinedProperties: true });
   }
 
   return {
     auth: getAuth(),
     db: getFirestore(),
+    storage: getStorage(),
   };
 }
 
-export const { auth, db } = initFirebaseAdmin();
+export const { auth, db, storage } = initFirebaseAdmin();

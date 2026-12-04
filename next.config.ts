@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
   //     },
   //   ],
   // },
+  // pdf.js (inside unpdf) loads its worker dynamically; let Node load it instead of bundling it.
+  serverExternalPackages: ["unpdf"],
   eslint: {
     ignoreDuringBuilds: true,
   },
